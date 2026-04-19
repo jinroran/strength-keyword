@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>나의 강점 키워드</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* ─── 기본 리셋 & 변수 ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg: #F5F0EB;
+  --card: #FFFFFF;
+  --primary: #E8521A;
+  --primary-light: #FDF0EB;
+  --primary-dark: #C43E0E;
+  --text: #1A1A2E;
+  --text-sub: #666;
+  --border: #E0D8D0;
+  --step-done: #4CAF7D;
+
+  --star-bg: #FFF8E6; --star-ac: #D4930A; --star-border: #F0D060;
+  --sq-bg:   #E8F3FF; --sq-ac:   #1A6DB5; --sq-border:   #90C0F0;
+  --ci-bg:   #E8F8EE; --ci-ac:   #1D8A4A; --ci-border:   #80D0A0;
+  --tri-bg:  #FFF0E6; --tri-ac:  #C05010; --tri-border:  #F0A060;
+
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+html, body {
+  height: 100%; overflow: hidden;
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+/* ─── 앱 레이아웃 ─── */
+#app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ─── 헤더 ─── */
+.app-header {
+  background: var(--primary);
+  padding: 16px 24px 12px;
+  flex-shrink: 0;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.header-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: white;
+  letter-spacing: -0.3px;
+}
+.header-info {
+  font-size: 13px;
+  color: rgba(255,255,255,0.8);
+}
+
+/* ─── 스텝 인디케이터 ─── */
+.steps {
+  display: flex;
+  gap: 0;
+  align-items: center;
+}
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  position: relative;
+}
+.step-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 12px;
+  width: 50%; height: 2px;
+  background: rgba(255,255,255,0.3);
+  transform: translateX(50%);
+  z-index: 0;
+}
+.step-item.done:not(:last-child)::after { background: rgba(255,255,255,0.7); }
+.step-dot {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7);
+  position: relative; z-index: 1;
+  transition: all 0.3s;
+}
+.step-item.done .step-dot { background: var(--step-done); color: white; }
+.step-item.active .step-dot { background: white; color: var(--primary); transform: scale(1.15); }
+.step-label {
+  font-size: 10px; color: rgba(255,255,255,0.65);
+  font-weight: 500; text-align: center; white-space: nowrap;
+}
+.step-item.active .step-label { color: white; font-weight: 700; }
+.step-item.done .step-label { color: rgba(255,255,255,0.85); }
+
+/* ─── 스텝 콘텐츠 영역 ─── */
+.steps-wrapper {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.step-panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 20px 20px 100px;
+  opacity: 0;
+  transform: translateX(40px);
+  pointer-events: none;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.step-panel.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+.step-panel.exit-left {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+/* ─── 카드 공통 ─── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card-label {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.step-num {
+  width: 32px; height: 32px;
+  background: var(--primary); color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; flex-shrink: 0;
+}
+.card-title {
+  font-size: 17px; font-weight: 700;
+  color: var(--text); line-height: 1.3;
+}
+.card-sub {
+  font-size: 13px; color: var(--text-sub);
+  margin-top: 3px; line-height: 1.5;
+}
+
+/* ─── STEP 0: 내 정보 ─── */
+.info-fields { display: flex; flex-direction: column; gap: 14px; }
+.field-row { display: flex; gap: 12px; }
+.field-wrap { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.field-wrap label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+.field-input {
+  width: 100%; padding: 14px 16px;
+  border: 2px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 17px; font-family: inherit; color: var(--text);
+  background: var(--bg); outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.field-input:focus { border-color: var(--primary); background: white; }
+
+/* ─── 범례 배너 ─── */
+.legend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+}
+.legend-sym {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 900; flex-shrink: 0;
+}
+.legend-text .l-name { font-size: 14px; font-weight: 700; }
+.legend-text .l-desc { font-size: 12px; color: var(--text-sub); margin-top: 1px; }
+
+/* ─── STEP 1: 순위 + 내 강점 방향 찾기 ─── */
+.rank-list { display: flex; flex-direction: column; gap: 10px; }
+.rank-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+  padding: 4px 14px 4px 4px;
+}
+.rank-badge {
+  width: 44px; height: 44px;
+  background: var(--primary); color: white;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.rank-row input {
+  flex: 1; border: none; background: transparent;
+  font-size: 17px; font-family: inherit; color: var(--text);
+  outline: none; padding: 10px 0;
+}
+.rank-hint {
+  font-size: 12px; color: var(--text-sub);
+  padding: 10px 14px;
+  background: #f8f8f8; border-radius: var(--radius-sm);
+  line-height: 1.5;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.group-card {
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-user-select: none; user-select: none;
+  min-height: 120px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.group-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(232,82,26,0.12);
+}
+.group-card .g-head {
+  display: flex; align-items: center; gap: 8px;
+}
+.g-sym-badge {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; flex-shrink: 0;
+}
+.g-name { font-size: 14px; font-weight: 700; }
+.g-examples { font-size: 11px; color: var(--text-sub); line-height: 1.4; }
+.g-textarea {
+  width: 100%; border: 1px dashed var(--border);
+  border-radius: 8px; padding: 8px 10px;
+  font-size: 13px; font-family: inherit; color: var(--text);
+  background: white; resize: none; height: 52px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.g-textarea:focus { border-color: var(--primary); border-style: solid; }
+.check-mark {
+  margin-left: auto; font-size: 16px;
+  opacity: 0; transition: opacity 0.2s;
+}
+.group-card.active .check-mark { opacity: 1; }
+
+/* ─── STEP 2: 내 키워드 ─── */
+.my-kw-inputs { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.my-kw-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #FFF8E6;
+  border-radius: var(--radius-sm);
+  padding: 4px 14px 4px 4px;
+  border: 2px solid #F0D060;
+}
+.kw-badge {
+  width: 44px; height: 44px;
+  background: #D4930A; color: white;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; flex-shrink: 0;
+}
+.my-kw-row input {
+  flex: 1; border: none; background: transparent;
+  font-size: 17px; font-family: inherit; color: var(--text);
+  outline: none; padding: 10px 0;
+}
+.my-kw-row .clear-btn {
+  background: none; border: none; font-size: 18px;
+  color: var(--text-sub); cursor: pointer; padding: 4px; line-height: 1;
+}
+
+.chips-label { font-size: 13px; color: var(--text-sub); margin-bottom: 10px; font-weight: 500; }
+.chips-container {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  max-height: 240px; overflow-y: auto;
+  padding: 4px 2px 8px;
+}
+.chip {
+  padding: 9px 14px;
+  border-radius: 24px;
+  font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  border: 1.5px solid;
+  transition: all 0.15s;
+  -webkit-user-select: none; user-select: none;
+  display: flex; align-items: center; gap: 5px;
+  white-space: nowrap;
+}
+.chip .csym { font-size: 13px; }
+.chip:active { transform: scale(0.95); }
+.chip.selected { box-shadow: 0 0 0 3px rgba(0,0,0,0.12); filter: brightness(0.9); }
+.chip-R { background: var(--star-bg); color: var(--star-ac); border-color: var(--star-border); }
+.chip-E { background: var(--sq-bg);   color: var(--sq-ac);   border-color: var(--sq-border); }
+.chip-T { background: var(--ci-bg);   color: var(--ci-ac);   border-color: var(--ci-border); }
+.chip-X { background: var(--tri-bg);  color: var(--tri-ac);  border-color: var(--tri-border); }
+
+/* ─── STEP 3: 비교 + 성찰 ─── */
+.compare-box {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 16px;
+}
+.compare-side {
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  min-height: 80px;
+}
+.compare-side.friends { background: var(--sq-bg); }
+.compare-side.mine { background: var(--star-bg); }
+.compare-side .c-label {
+  font-size: 12px; font-weight: 700; color: var(--text-sub);
+  margin-bottom: 8px;
+}
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctag {
+  padding: 5px 10px; border-radius: 16px;
+  font-size: 13px; font-weight: 600;
+}
+.ctag.blue { background: var(--sq-ac); color: white; }
+.ctag.yellow { background: #D4930A; color: white; }
+.empty-tag { font-size: 12px; color: #bbb; font-style: italic; }
+
+.hint-card {
+  background: #FFFBF0; border-left: 4px solid #F0D060;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 12px 14px; margin-bottom: 14px;
+  font-size: 13px; color: #666; line-height: 1.7;
+}
+.reflection-textarea {
+  width: 100%; min-height: 180px;
+  padding: 16px; border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 16px; line-height: 1.8;
+  font-family: inherit; color: var(--text);
+  resize: none; outline: none; background: white;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.reflection-textarea:focus { border-color: var(--primary); }
+.char-info { text-align: right; font-size: 12px; color: var(--text-sub); margin-top: 6px; }
+
+/* ─── STEP 4: 저장 ─── */
+.save-guide {
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  border: 2px solid var(--primary);
+  margin-bottom: 16px;
+}
+.save-guide .g-title { font-size: 16px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+.save-steps { display: flex; flex-direction: column; gap: 10px; }
+.save-step-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 15px; color: var(--text); line-height: 1.5;
+}
+.save-step-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--primary); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+}
+
+/* 저장 미리보기 */
+#save-preview {
+  background: white; border-radius: var(--radius);
+  padding: 20px; margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+#save-preview h2 { font-size: 17px; font-weight: 900; color: var(--primary); margin-bottom: 4px; }
+.preview-meta { font-size: 12px; color: var(--text-sub); margin-bottom: 14px; }
+.preview-section { margin-bottom: 14px; }
+.preview-section h3 {
+  font-size: 12px; color: var(--primary); font-weight: 700;
+  margin-bottom: 6px; padding-left: 8px;
+  border-left: 3px solid var(--primary);
+}
+.preview-kw-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.preview-reflection {
+  background: #fafafa; border-radius: 8px; padding: 12px;
+  font-size: 14px; line-height: 1.7; white-space: pre-wrap; color: var(--text);
+}
+.prev-group-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.prev-group-badge {
+  padding: 4px 12px; border-radius: 16px;
+  font-size: 13px; font-weight: 600;
+}
+
+/* ─── 하단 네비게이션 ─── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: white;
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; gap: 12px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1; padding: 16px;
+  border: none; border-radius: var(--radius-sm);
+  font-size: 16px; font-weight: 700;
+  font-family: inherit; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all 0.15s; -webkit-user-select: none; user-select: none;
+}
+.nav-btn:active { transform: scale(0.97); }
+.btn-prev {
+  background: var(--bg); color: var(--text-sub);
+  border: 2px solid var(--border); flex: 0.6;
+}
+.btn-next {
+  background: var(--primary); color: white;
+}
+.btn-save {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+}
+.btn-next:disabled, .btn-save:disabled {
+  background: #ddd; color: #aaa; cursor: default;
+}
+
+/* ─── 웰컴 화면 스타일 ─── */
+.welcome-hero {
+  text-align: center; padding: 10px 0 24px;
+}
+.welcome-icon { font-size: 56px; margin-bottom: 12px; }
+.welcome-title {
+  font-size: 26px; font-weight: 900; color: var(--primary);
+  letter-spacing: -0.5px; margin-bottom: 6px;
+}
+.welcome-sub { font-size: 15px; color: var(--text-sub); line-height: 1.6; }
+
+/* ─── 스크롤바 ─── */
+.step-panel::-webkit-scrollbar { width: 4px; }
+.step-panel::-webkit-scrollbar-track { background: transparent; }
+.step-panel::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 2px; }
+
+
+/* ─── 유효성 검사 스타일 ─── */
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}
+  60%{transform:translateX(-6px)}
+  80%{transform:translateX(6px)}
+}
+.field-input.invalid, .my-kw-row.invalid, .reflection-textarea.invalid {
+  border-color: #E8521A !important;
+  background: #FFF5F2 !important;
+  animation: shake 0.4s ease;
+}
+.field-input.invalid::placeholder { color: #E8521A; opacity: 0.7; }
+.required-msg {
+  font-size: 12px; color: #E8521A; font-weight: 600;
+  margin-top: 5px; display: none; align-items: center; gap: 4px;
+}
+.required-msg.show { display: flex; }
+
+/* ─── 저장 전 제출 안내 바 ─── */
+.submit-guide-bar {
+  display: none;
+  background: var(--primary-light);
+  border-top: 2px solid var(--primary);
+  padding: 10px 20px;
+  font-size: 13px; color: var(--primary); font-weight: 600;
+  text-align: center; line-height: 1.5;
+}
+.submit-guide-bar.show { display: block; }
+/* ─── 토스트 ─── */
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: white; padding: 12px 20px;
+  border-radius: 24px; font-size: 14px; font-weight: 500;
+  opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 200;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─── 저장 로딩 ─── */
+.saving-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: none; align-items: center; justify-content: center;
+  z-index: 300; flex-direction: column; gap: 16px;
+}
+.saving-overlay.show { display: flex; }
+.saving-spinner {
+  width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.3);
+  border-top-color: white; border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.saving-text { color: white; font-size: 16px; font-weight: 600; }
+
+/* ─── 이미지 뷰어 ─── */
+.img-viewer {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+  display: none; flex-direction: column;
+  z-index: 400; overflow: hidden;
+}
+.img-viewer.show { display: flex; }
+.img-viewer-header {
+  background: rgba(0,0,0,0.7);
+  padding: 16px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.img-viewer-title { color: white; font-size: 16px; font-weight: 700; }
+.img-viewer-close {
+  background: rgba(255,255,255,0.15); color: white;
+  border: none; border-radius: 20px;
+  padding: 8px 16px; font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+}
+.img-viewer-guide {
+  background: var(--primary);
+  padding: 14px 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.img-viewer-guide .guide-main {
+  color: white; font-size: 16px; font-weight: 700; margin-bottom: 3px;
+}
+.img-viewer-guide .guide-sub {
+  color: rgba(255,255,255,0.85); font-size: 13px;
+}
+.img-viewer-scroll {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; justify-content: center;
+}
+.img-viewer-scroll img {
+  width: 100%; max-width: 680px;
+  height: auto; border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  display: block;
+}
+.img-viewer-bottom {
+  background: rgba(0,0,0,0.7);
+  padding: 14px 20px;
+  display: flex; gap: 10px; flex-shrink: 0;
+}
+.img-viewer-btn {
+  flex: 1; padding: 14px;
+  border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 700; font-family: inherit;
+  cursor: pointer;
+}
+.img-viewer-btn.primary { background: var(--primary); color: white; }
+.img-viewer-btn.secondary { background: rgba(255,255,255,0.15); color: white; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 헤더 -->
+  <div class="app-header">
+    <div class="header-top">
+      <div class="header-title">🔍 나의 강점 키워드</div>
+      <div class="header-info" id="header-info">작성 전</div>
+    </div>
+    <div class="steps" id="steps-indicator">
+      <div class="step-item active" data-step="0"><div class="step-dot">1</div><div class="step-label">시작</div></div>
+      <div class="step-item" data-step="1"><div class="step-dot">2</div><div class="step-label">순위·내 강점 방향 찾기</div></div>
+      <div class="step-item" data-step="2"><div class="step-dot">3</div><div class="step-label">내 키워드</div></div>
+      <div class="step-item" data-step="3"><div class="step-dot">4</div><div class="step-label">성찰</div></div>
+      <div class="step-item" data-step="4"><div class="step-dot">5</div><div class="step-label">저장</div></div>
+    </div>
+  </div>
+
+  <!-- 스텝 패널들 -->
+  <div class="steps-wrapper">
+
+    <!-- STEP 0: 시작 + 내 정보 -->
+    <div class="step-panel active" id="panel-0">
+      <div class="welcome-hero">
+        <div class="welcome-icon">🌟</div>
+        <div class="welcome-title">나의 강점 키워드</div>
+        <div class="welcome-sub">종이 활동지를 마친 후<br>이 화면에서 결과를 정리해요.</div>
+      </div>
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num" style="background:#666">👤</div>
+          <div><div class="card-title">내 정보 입력</div></div>
+        </div>
+        <div class="info-fields">
+          <div class="field-row">
+            <div class="field-wrap">
+              <label>반</label>
+              <input id="inp-class" class="field-input" type="text" placeholder="예: 3반" maxlength="5" inputmode="text">
+              <div class="required-msg" id="msg-inp-class">⚠ 반을 입력해주세요</div>
+            </div>
+            <div class="field-wrap">
+              <label>번호</label>
+              <input id="inp-num" class="field-input" type="number" placeholder="예: 15" inputmode="numeric">
+              <div class="required-msg" id="msg-inp-num">⚠ 번호를 입력해주세요</div>
+            </div>
+          </div>
+          <div class="field-wrap">
+            <label>이름</label>
+            <input id="inp-name" class="field-input" type="text" placeholder="이름을 입력하세요" maxlength="10" inputmode="text">
+            <div class="required-msg" id="msg-inp-name">⚠ 이름을 입력해주세요</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num" style="background:#444">🗺️</div>
+          <div><div class="card-title">기호 안내</div><div class="card-sub">키워드 앞의 기호가 어떤 방향인지 확인하세요</div></div>
+        </div>
+        <div class="legend-grid">
+          <div class="legend-item" style="background:var(--star-bg);border-color:var(--star-border)">
+            <div class="legend-sym" style="background:#FFF3C0;color:var(--star-ac)">★</div>
+            <div class="legend-text"><div class="l-name" style="color:var(--star-ac)">어울리는 힘</div><div class="l-desc">사람과 관계, 공감, 돌봄</div></div>
+          </div>
+          <div class="legend-item" style="background:var(--sq-bg);border-color:var(--sq-border)">
+            <div class="legend-sym" style="background:#C8E4FF;color:var(--sq-ac)">■</div>
+            <div class="legend-text"><div class="l-name" style="color:var(--sq-ac)">도전하는 힘</div><div class="l-desc">목표, 도전, 실행력</div></div>
+          </div>
+          <div class="legend-item" style="background:var(--ci-bg);border-color:var(--ci-border)">
+            <div class="legend-sym" style="background:#C0ECD0;color:var(--ci-ac)">●</div>
+            <div class="legend-text"><div class="l-name" style="color:var(--ci-ac)">탐구하는 힘</div><div class="l-desc">분석, 계획, 탐구</div></div>
+          </div>
+          <div class="legend-item" style="background:var(--tri-bg);border-color:var(--tri-border)">
+            <div class="legend-sym" style="background:#FFE0C0;color:var(--tri-ac)">▲</div>
+            <div class="legend-text"><div class="l-name" style="color:var(--tri-ac)">표현하는 힘</div><div class="l-desc">감성, 창의, 자기표현</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 1: 순위 + 내 강점 방향 찾기 -->
+    <div class="step-panel" id="panel-1">
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num">②</div>
+          <div><div class="card-title">친구들이 가장 많이 고른 키워드</div><div class="card-sub">正字 집계 결과를 순서대로 입력하세요</div></div>
+        </div>
+        <div class="rank-list">
+          <div class="rank-row"><div class="rank-badge">1위</div><input id="rank1" placeholder="키워드 입력" oninput="updateCompare()"></div>
+          <div class="rank-row"><div class="rank-badge">2위</div><input id="rank2" placeholder="키워드 입력" oninput="updateCompare()"></div>
+          <div class="rank-row"><div class="rank-badge">3위</div><input id="rank3" placeholder="키워드 입력" oninput="updateCompare()"></div>
+        </div>
+        <div class="rank-hint" style="margin-top:10px">💡 겹치는 키워드가 별로 없었다면 비워두고 아래 내 강점 방향 찾기을 활용하세요.</div>
+      </div>
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num" style="font-size:12px">②-1</div>
+          <div><div class="card-title">내 강점 방향 찾기</div><div class="card-sub">기호(★■●▲)를 보고 어느 방향에 키워드가 많이 모였나요?</div></div>
+        </div>
+        <div class="group-grid">
+          <div class="group-card" style="background:var(--star-bg)" onclick="toggleGroup(event,this)">
+            <div class="g-head">
+              <div class="g-sym-badge" style="background:#FFF3C0;color:var(--star-ac)">★</div>
+              <div class="g-name" style="color:var(--star-ac)">어울리는 힘</div>
+              <span class="check-mark">✅</span>
+            </div>
+            <div class="g-examples">공감·친절·다정·헌신적인 등</div>
+            <textarea class="g-textarea" placeholder="해당 키워드 적기" oninput="updateCompare()"></textarea>
+          </div>
+          <div class="group-card" style="background:var(--sq-bg)" onclick="toggleGroup(event,this)">
+            <div class="g-head">
+              <div class="g-sym-badge" style="background:#C8E4FF;color:var(--sq-ac)">■</div>
+              <div class="g-name" style="color:var(--sq-ac)">도전하는 힘</div>
+              <span class="check-mark">✅</span>
+            </div>
+            <div class="g-examples">추진력·도전적인·끈기 등</div>
+            <textarea class="g-textarea" placeholder="해당 키워드 적기" oninput="updateCompare()"></textarea>
+          </div>
+          <div class="group-card" style="background:var(--ci-bg)" onclick="toggleGroup(event,this)">
+            <div class="g-head">
+              <div class="g-sym-badge" style="background:#C0ECD0;color:var(--ci-ac)">●</div>
+              <div class="g-name" style="color:var(--ci-ac)">탐구하는 힘</div>
+              <span class="check-mark">✅</span>
+            </div>
+            <div class="g-examples">꼼꼼한·계획적인·탐구심 등</div>
+            <textarea class="g-textarea" placeholder="해당 키워드 적기" oninput="updateCompare()"></textarea>
+          </div>
+          <div class="group-card" style="background:var(--tri-bg)" onclick="toggleGroup(event,this)">
+            <div class="g-head">
+              <div class="g-sym-badge" style="background:#FFE0C0;color:var(--tri-ac)">▲</div>
+              <div class="g-name" style="color:var(--tri-ac)">표현하는 힘</div>
+              <span class="check-mark">✅</span>
+            </div>
+            <div class="g-examples">밝음·유머·창의적인 등</div>
+            <textarea class="g-textarea" placeholder="해당 키워드 적기" oninput="updateCompare()"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2: 내 키워드 -->
+    <div class="step-panel" id="panel-2">
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num">③</div>
+          <div><div class="card-title">내가 생각하는 나의 강점 키워드</div><div class="card-sub">직접 입력하거나, 아래 버튼을 눌러 선택하세요</div></div>
+        </div>
+        <div class="my-kw-inputs">
+          <div class="my-kw-row">
+            <div class="kw-badge">①</div>
+            <input id="my1" placeholder="키워드 입력 또는 아래서 선택" oninput="updateCompare()">
+            <button class="clear-btn" onclick="clearKw('my1')">×</button>
+          </div>
+          <div class="my-kw-row">
+            <div class="kw-badge">②</div>
+            <input id="my2" placeholder="키워드 입력 또는 아래서 선택" oninput="updateCompare()">
+            <button class="clear-btn" onclick="clearKw('my2')">×</button>
+          </div>
+          <div class="my-kw-row">
+            <div class="kw-badge">③</div>
+            <input id="my3" placeholder="키워드 입력 또는 아래서 선택" oninput="updateCompare()">
+            <button class="clear-btn" onclick="clearKw('my3')">×</button>
+          </div>
+        </div>
+        <div class="required-msg" id="msg-mykw" style="margin-bottom:6px">⚠ 키워드 3가지를 모두 입력해주세요</div>
+        <div class="chips-label">▼ 탭해서 선택 (기호 색상 = 방향 분류)</div>
+        <div class="chips-container" id="kw-chips"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3: 비교 + 성찰 -->
+    <div class="step-panel" id="panel-3">
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num" style="background:#555">🔄</div>
+          <div><div class="card-title">친구 vs 나 — 비교</div></div>
+        </div>
+        <div class="compare-box">
+          <div class="compare-side friends">
+            <div class="c-label">👥 친구들이 고른 키워드 <span style="font-weight:400;color:#aaa">(순위 or 내 강점 방향 찾기)</span></div>
+            <div class="tag-row" id="friend-tags"><span class="empty-tag">②에 입력하면 표시돼요</span></div>
+          </div>
+          <div class="compare-side mine">
+            <div class="c-label">🪞 내가 생각한 키워드</div>
+            <div class="tag-row" id="my-tags"><span class="empty-tag">③에 입력하면 표시돼요</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">
+          <div class="step-num">④</div>
+          <div><div class="card-title">비교하고 느낀 점</div></div>
+        </div>
+        <div class="hint-card">
+          💡 <strong>이렇게 써보세요</strong><br>
+          나에게 가장 많이 모인 강점 방향(★어울리는 힘 / ■도전하는 힘 / ●탐구하는 힘 / ▲표현하는 힘)은 무엇인가요? 그 방향이 나와 잘 맞는다고 느끼나요?<br><br>
+          ✏️ <strong>같은 점:</strong> 친구들이 고른 키워드와 내가 생각한 키워드 중 겹치는 것이 있나요?<br>
+          ✏️ <strong>다른 점:</strong> 친구들이 발견했지만 내가 몰랐던 나의 강점은 무엇인가요?<br>
+          ✏️ <strong>새로운 발견:</strong> 이 활동을 통해 새롭게 알게 된 나의 모습을 써보세요.
+        </div>
+        <textarea class="reflection-textarea" id="reflection"
+          placeholder="여기에 자유롭게 써보세요..."
+          oninput="document.getElementById('char-num').textContent=this.value.length"></textarea>
+        <div class="required-msg" id="msg-reflection" style="margin-top:6px">⚠ 소감을 작성해야 저장할 수 있어요</div>
+        <div class="char-info"><span id="char-num">0</span>자</div>
+      </div>
+    </div>
+
+    <!-- STEP 4: 저장 -->
+    <div class="step-panel" id="panel-4">
+      <div class="card" style="background:#f8f8f8;border:1px dashed #ccc">
+        <div style="font-size:15px;font-weight:700;color:var(--text-sub);margin-bottom:8px">✅ 작성 완료! 아래에서 결과를 확인하세요.</div>
+        <div style="font-size:13px;color:var(--text-sub);line-height:1.6">저장 버튼을 눌러 이미지를 다운받고, Classroom 과제에 첨부해서 제출하세요.</div>
+      </div>
+      <div id="save-preview" style="display:none">
+        <h2>🔍 나의 강점 키워드 분석 결과</h2>
+        <div class="preview-meta" id="prev-meta"></div>
+        <div class="preview-section"><h3>👥 친구들이 선택한 키워드 순위</h3><div class="preview-kw-row" id="prev-friend"></div></div>
+        <div class="preview-section"><h3>🪞 내가 생각하는 강점 키워드</h3><div class="preview-kw-row" id="prev-my"></div></div>
+        <div class="preview-section"><h3>🗂️ 내 강점 방향 찾기</h3><div class="prev-group-row" id="prev-groups"></div></div>
+        <div class="preview-section"><h3>✍️ 비교하고 느낀 점</h3><div class="preview-reflection" id="prev-reflection"></div></div>
+        <div style="text-align:right;font-size:11px;color:#bbb;margin-top:8px" id="prev-date"></div>
+      </div>
+    </div>
+
+  </div><!-- /steps-wrapper -->
+
+  <!-- 저장 전 제출 안내 바 -->
+  <div class="submit-guide-bar" id="submit-guide-bar">
+    📷 이미지를 저장한 후 Google Classroom 과제에 첨부하여 제출하세요
+  </div>
+
+  <!-- 하단 네비게이션 -->
+  <div class="bottom-nav">
+    <button class="nav-btn btn-prev" id="btn-prev" onclick="goStep(-1)" style="display:none">← 이전</button>
+    <button class="nav-btn btn-next" id="btn-next" onclick="goStep(1)">다음 →</button>
+    <button class="nav-btn btn-save" id="btn-save" onclick="saveImage()" style="display:none">📷 이미지로 저장</button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<!-- 저장 로딩 -->
+<div class="saving-overlay" id="saving-overlay">
+  <div class="saving-spinner"></div>
+  <div class="saving-text">이미지 만드는 중...</div>
+</div>
+
+<!-- 이미지 뷰어 -->
+<div class="img-viewer" id="img-viewer">
+  <div class="img-viewer-header">
+    <div class="img-viewer-title">📷 나의 강점 키워드 결과</div>
+    <button class="img-viewer-close" onclick="closeViewer()">✕ 닫기</button>
+  </div>
+  <div class="img-viewer-guide">
+    <div class="guide-main">📲 이미지를 길게 눌러서 저장하세요</div>
+    <div class="guide-sub">저장 후 Google Classroom 과제에 첨부하여 제출</div>
+  </div>
+  <div class="img-viewer-scroll">
+    <img id="result-img" src="" alt="결과 이미지">
+  </div>
+  <div class="img-viewer-bottom">
+    <button class="img-viewer-btn secondary" onclick="closeViewer()">← 돌아가기</button>
+    <button class="img-viewer-btn primary" onclick="tryDownload()">⬇ 다운로드 시도</button>
+  </div>
+</div>
+
+<script>
+/* ── 데이터 ── */
+const keywords = [
+  ["★","공감을 잘하는","R"],["★","의리 있는","R"],["★","이해심 많은","R"],
+  ["★","친절한","R"],["★","경청을 잘하는","R"],["★","사교적인","R"],
+  ["★","한결같은","R"],["★","겸손한","R"],["★","잘 챙겨주는","R"],
+  ["★","협조적인","R"],["★","예의 바른","R"],["★","믿음직한","R"],
+  ["★","순수한","R"],["★","포용력 있는","R"],["★","사랑스러운","R"],
+  ["★","다정한","R"],["★","헌신적인","R"],["★","따뜻한","R"],
+  ["■","리더십 있는","E"],["■","의욕적인","E"],["■","부지런한","E"],
+  ["■","책임감 있는","E"],["■","추진력이 좋은","E"],["■","자신감 있는","E"],
+  ["■","주관이 뚜렷한","E"],["■","용기 있는","E"],["■","에너지 넘치는","E"],
+  ["■","주도적인","E"],["■","독립심이 강한","E"],["■","적극적인","E"],
+  ["■","순발력 있는","E"],["■","끈기 있는","E"],["■","적응을 잘하는","E"],
+  ["■","열정적인","E"],["■","승부욕 넘치는","E"],["■","도전적인","E"],
+  ["■","건강한","E"],
+  ["●","섬세한","T"],["●","여유로운","T"],["●","꼼꼼한","T"],
+  ["●","규칙을 준수하는","T"],["●","차분한","T"],["●","계획적인","T"],
+  ["●","진지한","T"],["●","공정한","T"],["●","정리정돈 잘하는","T"],
+  ["●","상식이 풍부한","T"],["●","정의로운","T"],["●","신중한","T"],
+  ["●","성실한","T"],["●","정직한","T"],["●","탐구심이 많은","T"],
+  ["●","집중력이 좋은","T"],
+  ["▲","설득력 있는","X"],["▲","상상력이 풍부한","X"],["▲","밝음","X"],
+  ["▲","호기심이 많은","X"],["▲","명랑한","X"],["▲","감수성이 풍부한","X"],
+  ["▲","표현력이 좋은","X"],["▲","유머감각 넘치는","X"],["▲","유쾌한","X"],
+  ["▲","창의적인","X"],["▲","긍정적인","X"],["▲","재치 있는","X"],
+];
+
+/* ── 칩 렌더링 ── */
+const chipsEl = document.getElementById('kw-chips');
+keywords.forEach(([sym, kw, cat]) => {
+  const c = document.createElement('span');
+  c.className = `chip chip-${cat}`;
+  c.innerHTML = `<span class="csym">${sym}</span>${kw}`;
+  c.dataset.kw = kw;
+  c.addEventListener('click', () => selectKw(kw, c));
+  chipsEl.appendChild(c);
+});
+
+function selectKw(kw, el) {
+  const inputs = ['my1','my2','my3'].map(id => document.getElementById(id));
+  if (el.classList.contains('selected')) {
+    el.classList.remove('selected');
+    inputs.forEach(inp => { if (inp.value === kw) { inp.value = ''; updateCompare(); } });
+    return;
+  }
+  const empty = inputs.find(inp => !inp.value);
+  if (!empty) { showToast('이미 3개 선택됐어요! ×버튼으로 지운 후 선택하세요.'); return; }
+  empty.value = kw; el.classList.add('selected'); updateCompare();
+}
+
+function clearKw(id) {
+  const val = document.getElementById(id).value;
+  document.getElementById(id).value = '';
+  document.querySelectorAll('.chip').forEach(c => { if (c.dataset.kw === val) c.classList.remove('selected'); });
+  updateCompare();
+}
+
+function toggleGroup(e, el) {
+  if (e.target.tagName === 'TEXTAREA') return;
+  el.classList.toggle('active');
+  updateCompare();
+}
+
+/* ── 친구 키워드 태그 수집 (순위 + 내 강점 방향 찾기 통합) ── */
+function getFriendTags(forHtml) {
+  const symColors = {
+    "★": { bg: "FFF3C0", color: "C09000" },
+    "■": { bg: "C8E4FF", color: "1A6DB5" },
+    "●": { bg: "C0ECD0", color: "1D8A4A" },
+    "▲": { bg: "FFE0C0", color: "C05010" },
+  };
+  const tags = [];
+
+  // 순위 입력값
+  ['rank1','rank2','rank3'].forEach((id, i) => {
+    const v = document.getElementById(id).value.trim();
+    if (v) tags.push({ label: `${i+1}위: ${v}`, style: 'blue' });
+  });
+
+  // 내 강점 방향 찾기 텍스트 (순위가 없을 때 대체, 또는 항상 표시)
+  // 순위가 전혀 없는 경우에만 내 강점 방향 찾기에서 수집
+  if (tags.length === 0) {
+    document.querySelectorAll('.group-card').forEach(g => {
+      const sym  = g.querySelector('.g-sym-badge').textContent.trim();
+      const name = g.querySelector('.g-name').textContent.trim();
+      const ta   = g.querySelector('textarea').value.trim();
+      if (ta) {
+        const { bg, color } = symColors[sym] || { bg: "eee", color: "333" };
+        tags.push({ label: `${sym} ${ta}`, bg, color });
+      }
+    });
+  }
+
+  if (!forHtml) return tags;
+
+  if (tags.length === 0) return '<span class="empty-tag">②에서 순위나 내 강점 방향 찾기을 입력하면 표시돼요</span>';
+  return tags.map(t => {
+    if (t.style === 'blue') return `<span class="ctag blue">${t.label}</span>`;
+    return `<span class="ctag" style="background:#${t.bg};color:#${t.color};border:1px solid #${t.color}33">${t.label}</span>`;
+  }).join('');
+}
+
+function updateCompare() {
+  const mv = ['my1','my2','my3'].map(id => document.getElementById(id).value.trim()).filter(Boolean);
+  document.getElementById('friend-tags').innerHTML = getFriendTags(true);
+  const mt = document.getElementById('my-tags');
+  mt.innerHTML = mv.length ? mv.map(k=>`<span class="ctag yellow">${k}</span>`).join('') : '<span class="empty-tag">③에 입력하면 표시돼요</span>';
+  // 헤더 정보
+  const name = document.getElementById('inp-name').value.trim();
+  const cls = document.getElementById('inp-class').value.trim();
+  const num = document.getElementById('inp-num').value.trim();
+  if (name) document.getElementById('header-info').textContent = `${cls} ${num}번 ${name}`;
+}
+
+/* ── 스텝 이동 ── */
+let currentStep = 0;
+const TOTAL = 5;
+
+/* ── 유효성 검사 ── */
+function validateStep(step) {
+  let ok = true;
+
+  function markInvalid(el, msgId) {
+    el.classList.add('invalid');
+    if (msgId) { const m = document.getElementById(msgId); if(m) { m.classList.add('show'); } }
+    el.addEventListener('input', () => {
+      el.classList.remove('invalid');
+      if (msgId) { const m = document.getElementById(msgId); if(m) m.classList.remove('show'); }
+    }, { once: true });
+    ok = false;
+  }
+
+  if (step === 0) {
+    ['inp-class','inp-num','inp-name'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) markInvalid(el, 'msg-' + id);
+    });
+  }
+  if (step === 2) {
+    ['my1','my2','my3'].forEach(id => {
+      const row = document.getElementById(id).closest('.my-kw-row');
+      if (!document.getElementById(id).value.trim()) {
+        row.classList.add('invalid');
+        const msg = document.getElementById('msg-mykw');
+        if (msg) msg.classList.add('show');
+        document.getElementById(id).addEventListener('input', () => {
+          row.classList.remove('invalid');
+          const allFilled = ['my1','my2','my3'].every(i => document.getElementById(i).value.trim());
+          if (allFilled && msg) msg.classList.remove('show');
+        }, { once: true });
+        ok = false;
+      }
+    });
+  }
+  if (step === 3) {
+    const ref = document.getElementById('reflection');
+    if (!ref.value.trim()) {
+      markInvalid(ref, 'msg-reflection');
+    }
+  }
+  return ok;
+}
+
+function goStep(dir) {
+  const next = currentStep + dir;
+  if (next < 0 || next >= TOTAL) return;
+  // 앞으로 이동할 때만 검사
+  if (dir > 0 && !validateStep(currentStep)) return;
+  const panels = document.querySelectorAll('.step-panel');
+  panels[currentStep].classList.remove('active');
+  panels[currentStep].classList.add('exit-left');
+  setTimeout(() => panels[currentStep].classList.remove('exit-left'), 350);
+  currentStep = next;
+  panels[currentStep].classList.add('active');
+  updateStepUI();
+  document.getElementById(`panel-${currentStep}`).scrollTop = 0;
+}
+
+function updateStepUI() {
+  // 인디케이터
+  document.querySelectorAll('.step-item').forEach((el, i) => {
+    el.classList.toggle('active', i === currentStep);
+    el.classList.toggle('done', i < currentStep);
+  });
+  // 버튼
+  const prev = document.getElementById('btn-prev');
+  const next = document.getElementById('btn-next');
+  const save = document.getElementById('btn-save');
+  prev.style.display = currentStep > 0 ? '' : 'none';
+  next.style.display = currentStep < TOTAL-1 ? '' : 'none';
+  save.style.display = currentStep === TOTAL-1 ? '' : 'none';
+  // 저장 화면이면 미리보기 빌드 & 제출 안내 바 표시
+  const guideBar = document.getElementById('submit-guide-bar');
+  if (guideBar) guideBar.classList.toggle('show', currentStep === TOTAL-1);
+  if (currentStep === TOTAL-1) buildPreview();
+}
+
+/* ── 미리보기 빌드 ── */
+function buildPreview() {
+  const cls  = document.getElementById('inp-class').value.trim();
+  const num  = document.getElementById('inp-num').value.trim();
+  const name = document.getElementById('inp-name').value.trim();
+  const date = new Date().toLocaleDateString('ko-KR');
+  document.getElementById('prev-meta').textContent = `${cls} ${num}번 ${name}  |  ${date}`;
+  document.getElementById('prev-date').textContent = `작성일: ${date}`;
+  // 친구 키워드: 순위 + 내 강점 방향 찾기 통합
+  const rankTags = ['rank1','rank2','rank3'].map((id,i) => {
+    const v = document.getElementById(id).value.trim();
+    return v ? `<span class="ctag blue">${i+1}순위: ${v}</span>` : '';
+  }).filter(Boolean);
+
+  const symColors = {"★":{bg:"FFF3C0",c:"C09000"},"■":{bg:"C8E4FF",c:"1A6DB5"},"●":{bg:"C0ECD0",c:"1D8A4A"},"▲":{bg:"FFE0C0",c:"C05010"}};
+  const groupTags = [];
+  document.querySelectorAll('.group-card').forEach(g => {
+    const sym  = g.querySelector('.g-sym-badge').textContent.trim();
+    const name = g.querySelector('.g-name').textContent.trim();
+    const ta   = g.querySelector('textarea').value.trim();
+    if (ta) {
+      const sc = symColors[sym] || {bg:"eee",c:"333"};
+      groupTags.push(`<span class="ctag" style="background:#${sc.bg};color:#${sc.c};border:1px solid #${sc.c}33">${sym} ${name}: ${ta}</span>`);
+    }
+  });
+
+  const allFriendTags = [...rankTags, ...groupTags].join('');
+  document.getElementById('prev-friend').innerHTML = allFriendTags || '<span style="color:#aaa">-</span>';
+  const mTags = ['my1','my2','my3'].map((id,i) => {
+    const v = document.getElementById(id).value.trim();
+    return v ? `<span class="ctag yellow">${['①','②','③'][i]} ${v}</span>` : '';
+  }).join('');
+  document.getElementById('prev-my').innerHTML = mTags || '<span style="color:#aaa">-</span>';
+  const groupColors = { "어울리는 힘":["FFF3C0","C09000"], "도전하는 힘":["C8E4FF","1A6DB5"], "탐구하는 힘":["C0ECD0","1D8A4A"], "표현하는 힘":["FFE0C0","C05010"] };
+  const activeGroups = [...document.querySelectorAll('.group-card.active')].map(g => {
+    const sym  = g.querySelector('.g-sym-badge').textContent;
+    const name = g.querySelector('.g-name').textContent;
+    const ta   = g.querySelector('textarea').value.trim();
+    const [bg, color] = groupColors[name] || ["eee","333"];
+    const label = ta ? `${sym} ${name}: ${ta}` : `${sym} ${name}`;
+    return `<span class="prev-group-badge" style="background:#${bg};color:#${color}">${label}</span>`;
+  });
+  document.getElementById('prev-groups').innerHTML = activeGroups.length ? activeGroups.join('') : '-';
+  document.getElementById('prev-reflection').textContent = document.getElementById('reflection').value || '(작성 내용 없음)';
+  document.getElementById('save-preview').style.display = 'block';
+}
+
+/* ── 이미지 저장 ── */
+let savedDataUrl = '';
+
+async function saveImage() {
+  const ref = document.getElementById('reflection');
+  if (!ref.value.trim()) {
+    showToast('✍️ 소감을 먼저 작성해주세요! (4단계)');
+    const panels = document.querySelectorAll('.step-panel');
+    panels[currentStep].classList.remove('active');
+    currentStep = 3;
+    panels[currentStep].classList.add('active');
+    updateStepUI();
+    ref.classList.add('invalid');
+    const msg = document.getElementById('msg-reflection');
+    if (msg) msg.classList.add('show');
+    setTimeout(() => ref.focus(), 300);
+    return;
+  }
+  const overlay = document.getElementById('saving-overlay');
+  overlay.classList.add('show');
+  buildPreview();
+  await new Promise(r => setTimeout(r, 500));
+  try {
+    const preview = document.getElementById('save-preview');
+    const canvas = await html2canvas(preview, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+    savedDataUrl = canvas.toDataURL('image/png');
+    overlay.classList.remove('show');
+    // 이미지 뷰어에 표시
+    document.getElementById('result-img').src = savedDataUrl;
+    document.getElementById('img-viewer').classList.add('show');
+  } catch(e) {
+    overlay.classList.remove('show');
+    showToast('이미지 생성 중 오류가 발생했습니다.');
+  }
+}
+
+function closeViewer() {
+  document.getElementById('img-viewer').classList.remove('show');
+}
+
+function tryDownload() {
+  if (!savedDataUrl) return;
+  const name = document.getElementById('inp-name').value.trim() || '학생';
+  const link = document.createElement('a');
+  link.download = `강점키워드_${name}.png`;
+  link.href = savedDataUrl;
+  link.click();
+  showToast('다운로드를 시도했어요. 안 되면 이미지를 길게 눌러 저장하세요.');
+}
+
+/* ── 토스트 ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ── 초기화 ── */
+updateStepUI();
+</script>
+</body>
+</html>
